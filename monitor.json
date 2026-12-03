@@ -1,0 +1,23 @@
+{
+  "place": "GitHub Actions",
+  "stateFile": "./release-monitor-state.json",
+
+  "site": "https://finsocially.com",
+  "releaseKeyFile": "./release-signing.pub.pem",
+  "publicListUrl": "https://raw.githubusercontent.com/FinSocially/finsocially-releases/main/release-fingerprints.json",
+  "routes": ["/", "/release-fingerprints", "/call/new"],
+  "allowedOutsideHosts": [
+    "https://api.finsocially.com", "wss://api.finsocially.com",
+    "https://finstudio.online",
+    "https://nbg1.your-objectstorage.com",
+    "https://live.finsocially.com:7443", "wss://live.finsocially.com:7443"
+  ],
+
+  "alert": {
+    "heartbeatUrlEnv": "MONITOR_HEARTBEAT_URL"
+  },
+  "report": {
+    "url": "https://api.finsocially.com/api/release-checks/reports",
+    "keyFileEnv": "MONITOR_REPORT_KEY_FILE"
+  }
+}

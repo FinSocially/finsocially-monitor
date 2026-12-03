@@ -1,0 +1,39 @@
+# The outside monitor of finsocially.com (release checks, LAUNCH L4): every 10 minutes it downloads the public site
+# and compares every file with the signed release. Only the "site" check runs here (no Cloudflare or Hetzner tokens).
+# Secrets (Settings > Secrets and variables > Actions):
+#   MONITOR_REPORT_KEY     this place's private report key (PEM), made with: node release-monitor/release-monitor.mjs keygen
+#   MONITOR_HEARTBEAT_URL  the healthchecks.io ping URL of the check "release-monitor-github" (emails when runs stop or fail)
+# GitHub runs schedules on a best-effort basis; a run can start a few minutes late.
+name: release-monitor
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: release-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # The last findings are kept between runs in the Actions cache, so each finding is alerted once.
+      - uses: actions/cache@v4
+        with:
+          path: release-monitor-state.json
+          key: release-monitor-state-${{ github.run_id }}
+          restore-keys: release-monitor-state-
+      - name: check the site against the signed release
+        env:
+          MONITOR_HEARTBEAT_URL: ${{ secrets.MONITOR_HEARTBEAT_URL }}
+          MONITOR_REPORT_KEY: ${{ secrets.MONITOR_REPORT_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$MONITOR_REPORT_KEY" > "$RUNNER_TEMP/report.key.pem"
+          MONITOR_REPORT_KEY_FILE="$RUNNER_TEMP/report.key.pem" node release-monitor/release-monitor.mjs run --config monitor.json --only site
